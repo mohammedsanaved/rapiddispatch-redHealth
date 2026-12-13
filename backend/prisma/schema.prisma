@@ -1,0 +1,75 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AmbulanceType {
+  ALS
+  BLS
+}
+
+enum AmbulanceStatus {
+  available
+  busy
+}
+
+enum Priority {
+  critical
+  urgent
+  normal
+}
+
+enum BookingStatus {
+  requested
+  assigned
+  en_route
+  at_pickup
+  to_hospital
+  completed
+  cancelled
+}
+
+model Ambulance {
+  id            String          @id @default(uuid())
+  vehicleNumber String          @unique
+  type          AmbulanceType
+  status        AmbulanceStatus @default(available)
+  lat           Float
+  lng           Float
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  bookings      Booking[]
+}
+
+model Booking {
+  id          String               @id @default(uuid())
+  patientName String
+  phone       String
+  hospital    String
+  pickupLat   Float
+  pickupLng   Float
+  priority    Priority
+  status      BookingStatus        @default(requested)
+  ambulanceId String?
+  ambulance   Ambulance?           @relation(fields: [ambulanceId], references: [id])
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+  events      BookingStatusEvent[]
+
+  @@index([status, priority, createdAt])
+}
+
+model BookingStatusEvent {
+  id        String         @id @default(uuid())
+  bookingId String
+  booking   Booking        @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  from      BookingStatus?
+  to        BookingStatus
+  at        DateTime       @default(now())
+
+  @@index([bookingId, at])
+}
